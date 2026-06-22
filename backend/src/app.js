@@ -1,0 +1,1 @@
+//this file only prepare the app and export it to server.js
