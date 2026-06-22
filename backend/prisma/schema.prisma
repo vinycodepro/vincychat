@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model comments {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  post_id    Int
+  content    String
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  posts      posts     @relation(fields: [post_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model conversation_participants {
+  id              Int            @id @default(autoincrement())
+  conversation_id Int?
+  user_id         Int?
+  conversations   conversations? @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users           users?         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([conversation_id, user_id])
+}
+
+model conversations {
+  id                        Int                         @id @default(autoincrement())
+  created_at                DateTime?                   @default(now()) @db.Timestamp(6)
+  conversation_participants conversation_participants[]
+  messages                  messages[]
+}
+
+model followers {
+  id                                  Int       @id @default(autoincrement())
+  follower_id                         Int
+  following_id                        Int
+  created_at                          DateTime? @default(now()) @db.Timestamp(6)
+  users_followers_follower_idTousers  users     @relation("followers_follower_idTousers", fields: [follower_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users_followers_following_idTousers users     @relation("followers_following_idTousers", fields: [following_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([follower_id, following_id])
+}
+
+model likes {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  post_id    Int
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  posts      posts     @relation(fields: [post_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, post_id])
+}
+
+model messages {
+  id              Int           @id @default(autoincrement())
+  conversation_id Int
+  sender_id       Int
+  content         String
+  created_at      DateTime?     @default(now()) @db.Timestamp(6)
+  is_read         Boolean?      @default(false)
+  conversations   conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users           users         @relation(fields: [sender_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model posts {
+  id         Int        @id @default(autoincrement())
+  user_id    Int
+  caption    String?
+  image_url  String?
+  created_at DateTime?  @default(now()) @db.Timestamp(6)
+  comments   comments[]
+  likes      likes[]
+  users      users      @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model users {
+  id                                      Int                         @id @default(autoincrement())
+  username                                String                      @unique @db.VarChar(50)
+  email                                   String                      @unique @db.VarChar(255)
+  password                                String
+  avatar                                  String?
+  bio                                     String?
+  created_at                              DateTime?                   @default(now()) @db.Timestamp(6)
+  comments                                comments[]
+  conversation_participants               conversation_participants[]
+  followers_followers_follower_idTousers  followers[]                 @relation("followers_follower_idTousers")
+  followers_followers_following_idTousers followers[]                 @relation("followers_following_idTousers")
+  likes                                   likes[]
+  messages                                messages[]
+  posts                                   posts[]
+}
